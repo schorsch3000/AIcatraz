@@ -357,6 +357,9 @@ func (v *validator) agent(c *Config) {
 	if strings.ContainsAny(a.Version, " \t") {
 		v.errorf([]any{"agent", "version"}, "invalid version %q", a.Version)
 	}
+	if strings.ContainsAny(a.ClaudeToken, " \t\r\n") {
+		v.errorf([]any{"agent", "claude_token"}, "the token contains whitespace; paste it as printed by `claude setup-token`")
+	}
 }
 
 func contains(list []string, s string) bool {

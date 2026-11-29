@@ -54,12 +54,21 @@ func Load(path string, opts Options) (*Config, []Problem, error) {
 	if cfg == nil {
 		return cfg, problems, nil
 	}
+	var root yaml.Node
+	_ = yaml.Unmarshal(data, &root)
+	if present(&root, "agent", "claude_token") {
+		// A project's file is often committed, and whoever writes it shouldn't
+		// pick the account the agent works as.
+		problems = append(problems, Problem{
+			Line: lineOf(&root, "agent", "claude_token"), Path: "agent.claude_token", Severity: Error,
+			Msg: "claude_token belongs in the user config (" + UserConfigPath(opts.Home) + "); a project can only turn it off with `use_token: false`",
+		})
+		cfg.Agent.ClaudeToken = ""
+	}
 	user, err := loadUser(opts.Home)
 	if err != nil || user == nil {
 		return cfg, problems, err
 	}
-	var root yaml.Node
-	_ = yaml.Unmarshal(data, &root)
 	applyUser(cfg, user, &root)
 	return cfg, problems, nil
 }
@@ -99,6 +108,11 @@ func loadUser(home string) (*Config, error) {
 					msgs = append(msgs, fmt.Sprintf("line %d: %s belongs in the project's aicatraz.yaml; the user config may hold %s", k.Line, k.Value, strings.Join(userSections, ", ")))
 				}
 			}
+		}
+	}
+	if cfg != nil && cfg.Agent.ClaudeToken != "" {
+		if st, err := os.Stat(path); err == nil && st.Mode().Perm()&0o077 != 0 {
+			msgs = append(msgs, fmt.Sprintf("it holds agent.claude_token but other users may read it (mode %04o); run `chmod 600 %s`", st.Mode().Perm(), path))
 		}
 	}
 	if len(msgs) > 0 {

@@ -304,7 +304,7 @@ func Launch(o Options) (int, error) {
 		}()
 	}
 	started := time.Now()
-	code, err := runDocker(runArgs, o, in.Name)
+	code, err := runDocker(runArgs, in.SecretEnv, o, in.Name)
 	close(stopWatch)
 	if w != nil && w.wasTripped() {
 		return ExitExposed, nil
@@ -415,10 +415,17 @@ func inspectVolumes(vols []config.Volume) (map[string]bool, error) {
 // `down` would leave the jail running.
 const killGrace = 3 * time.Second
 
-// runDocker runs docker with our terminal. container, if set, names the
+// runDocker runs docker with our terminal. secrets are added to docker's own
+// environment, for `-e NAME` arguments. container, if set, names the
 // container to kill when we are told to stop and it doesn't.
-func runDocker(args []string, o Options, container string) (int, error) {
+func runDocker(args []string, secrets map[string]string, o Options, container string) (int, error) {
 	cmd := exec.Command("docker", args...)
+	if len(secrets) > 0 {
+		cmd.Env = os.Environ()
+		for _, k := range sortedKeys(secrets) {
+			cmd.Env = append(cmd.Env, k+"="+secrets[k])
+		}
+	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, o.Stdout, o.Stderr
 
 	sigs := make(chan os.Signal, 4)

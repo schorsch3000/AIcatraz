@@ -207,3 +207,44 @@ func TestSetupRefusesEmptyEntry(t *testing.T) {
 		t.Error("an empty setup entry must be an error")
 	}
 }
+
+func TestClaudeTokenComesFromTheUserConfig(t *testing.T) {
+	const user = "agent: {claude_token: sk-ant-oat01-abc}\n"
+	home, path := userSetup(t, user, "volumes: [\".:rw\"]\nagent: {tool: claude}\n")
+	os.Chmod(UserConfigPath(home), 0o600)
+	cfg, ps, err := Load(path, Options{Home: home})
+	if err != nil || HasErrors(ps) {
+		t.Fatalf("%v %+v", err, ps)
+	}
+	if got := cfg.Agent.TokenFor("claude"); got != "sk-ant-oat01-abc" {
+		t.Errorf("on by default: %q", got)
+	}
+	if got := cfg.Agent.TokenFor("opencode"); got != "" {
+		t.Errorf("only claude gets it: %q", got)
+	}
+
+	home, path = userSetup(t, user, "volumes: [\".:rw\"]\nagent: {use_token: false}\n")
+	os.Chmod(UserConfigPath(home), 0o600)
+	if cfg, _, _ = Load(path, Options{Home: home}); cfg.Agent.TokenFor("claude") != "" {
+		t.Error("use_token: false in the project must turn it off")
+	}
+}
+
+func TestClaudeTokenNeedsAPrivateUserConfig(t *testing.T) {
+	home, path := userSetup(t, "agent: {claude_token: sk-ant-oat01-abc}\n", "volumes: [\".:rw\"]\n")
+	os.Chmod(UserConfigPath(home), 0o640)
+	if _, _, err := Load(path, Options{Home: home}); err == nil || !strings.Contains(err.Error(), "chmod 600") {
+		t.Errorf("%v", err)
+	}
+}
+
+func TestClaudeTokenIsRefusedInTheProject(t *testing.T) {
+	home, path := userSetup(t, "", "volumes: [\".:rw\"]\nagent:\n  claude_token: sk-ant-oat01-abc\n")
+	cfg, ps, err := Load(path, Options{Home: home})
+	if err != nil || !HasErrors(ps) || cfg.Agent.ClaudeToken != "" {
+		t.Errorf("%v %+v %q", err, ps, cfg.Agent.ClaudeToken)
+	}
+	if ps[len(ps)-1].Line != 3 || ps[len(ps)-1].Path != "agent.claude_token" {
+		t.Errorf("%+v", ps)
+	}
+}

@@ -35,6 +35,7 @@ type agentRun struct {
 	roots     map[string]string // root path -> its directory on the host
 	project   string            // the project directory
 	agentDir  string            // the agent's own files in the project (.az/<agent>), if the jail can write there
+	secretEnv map[string]string // environment passed by name only (see RunInput.SecretEnv)
 }
 
 // agentName is the agent a run starts, "" for none.
@@ -132,6 +133,11 @@ func planAgent(o Options, cfg *config.Config, projectDir, home, state string, ui
 	}
 	for _, k := range sortedKeys(env) {
 		a.extraArgs = append(a.extraArgs, "-e", k+"="+env[k])
+	}
+	if tok := cfg.Agent.TokenFor(prof.Name); tok != "" {
+		// Not refreshed, so any number of jails can share it: a login copied
+		// in is refreshed in one jail and dies in the others.
+		a.secretEnv = map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": tok}
 	}
 	return a, nil
 }
@@ -255,6 +261,7 @@ func (a *agentRun) apply(in *RunInput) {
 	in.ExtraArgs = append(in.ExtraArgs, a.extraArgs...)
 	in.ExtraPath = append(in.ExtraPath, ContainerTools)
 	in.Command = a.command
+	in.SecretEnv = a.secretEnv
 }
 
 // finish records the session the run produced so `aicatraz resume` can find it.

@@ -252,11 +252,25 @@ type Agent struct {
 	Tool            string `yaml:"tool"`
 	Version         string `yaml:"version"`
 	SkipPermissions *bool  `yaml:"skip_permissions"`
+	// ClaudeToken is a long-lived Claude Code token (`claude setup-token`),
+	// given to Claude Code in the jail as CLAUDE_CODE_OAUTH_TOKEN. It is read
+	// from the user config only.
+	ClaudeToken string `yaml:"claude_token"`
+	// UseToken turns ClaudeToken off for a project when false. Default on.
+	UseToken *bool `yaml:"use_token"`
 }
 
 // SkipPermissionsOrDefault reports whether the agent runs in skip-permissions mode (default on).
 func (a Agent) SkipPermissionsOrDefault() bool {
 	return a.SkipPermissions == nil || *a.SkipPermissions
+}
+
+// TokenFor returns the token the agent tool is started with, "" for none.
+func (a Agent) TokenFor(tool string) string {
+	if tool != "claude" || (a.UseToken != nil && !*a.UseToken) {
+		return ""
+	}
+	return a.ClaudeToken
 }
 
 // Mode of a volume entry.

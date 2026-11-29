@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New `agent.claude_token` in the user config: a token from `claude setup-token` that every Claude Code jail gets as `CLAUDE_CODE_OAUTH_TOKEN`, so you stay logged in across launches and parallel jails. A project turns it off with `agent.use_token: false`. It is refused in a project's file, and the user config holding it must not be readable by others. It is passed by name, so it never shows up in the process list or in `--print`.
 - A synced agent config file whose size, mode and modification time match the host's is now compared by content before it is skipped. Before, the agent could keep an edit to one (`settings.json`, `CLAUDE.md`, a skill) across launches by setting the file's time back with `touch -d`.
 - In `aicatraz up`, opening a waiting prompt with the info key and answering prompts no longer count as typing: a prompt opened with `Ctrl-Q` takes keys at once, and a prompt queued behind the one you just answered opens at once, without the guard, instead of waiting for `approval.idle`.
 - The agents keep their own files in the project, in `.az/claude/` and `.az/opencode/`, when the jail can write there. Each is created private (`0700`) with a `.gitignore` of its own; a symlink on the way is refused.

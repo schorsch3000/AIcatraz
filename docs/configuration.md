@@ -337,5 +337,7 @@ The host command runs as you, in the directory the agent was in (which must lie 
 | `tool` | none | `claude` or `opencode`. Used by `aicatraz agent`, and to choose the version. |
 | `version` | `latest` | `latest` (the installed current one) or a pinned version, installed on first use. |
 | `skip_permissions` | `true` | Start the agent in its skip-permissions mode: `--dangerously-skip-permissions` plus `skipDangerousModePermissionPrompt` for Claude Code, `OPENCODE_PERMISSION={"*":"allow"}` for opencode. The jail is the boundary. |
+| `claude_token` | none | A long-lived Claude Code token from `claude setup-token`, given to Claude Code in every jail as `CLAUDE_CODE_OAUTH_TOKEN`. **User config only** (an error in a project's file), and the user config must then be private (`chmod 600`). See [agents.md](agents.md#logging-in). |
+| `use_token` | `true` | `false` starts Claude Code without `claude_token` in this project (it then uses the copied login). |
 
 Your agent settings are copied into per-project directories on every launch; the agent's own history stays there between launches. See [agents.md](agents.md) for exactly what is copied.

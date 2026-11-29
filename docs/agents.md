@@ -32,8 +32,30 @@ agent:
   - **Claude Code's temporary files**: `CLAUDE_CODE_TMPDIR=<project>/.az/claude`, so its scratchpad survives the session (the jail's `/tmp` is removed when it ends). Claude puts each session's scratchpad in a directory of its own (`claude-<uid>/<project>/<session>/scratchpad`), so `aicatraz resume` gets the old one back and a new session starts empty.
 - opencode's database can be many gigabytes (11 GB on the machine this was built on), so it is never copied: the jail starts with an empty one per project.
 - Symlinks in your config are followed (a symlinked skills directory is copied as what it points to) and nothing in the copy is a symlink. A single entry may copy at most 256 MB.
-- Credentials are copied like any other synced file, so everything in the jail can read them. Settings that call host paths or commands (hooks, MCP servers) run inside the container or fail there.
+- Credentials are copied like any other synced file, so everything in the jail can read them (see **Logging in** below for a login that survives). Settings that call host paths or commands (hooks, MCP servers) run inside the container or fail there.
 - The parent directories of the mounted roots (`~/.config`, `~/.local/share`) are created owned by the user, so tools can still write next to them.
+
+**Logging in.** The login (`.credentials.json`) is copied from your home on every launch, so a login made inside a jail is lost on the next one, and logging in on the host only lasts until one jail refreshes the token: the refresh retires the token the host and the other jails hold. A token from `claude setup-token` is never refreshed, so the host and any number of jails can share it.
+
+Getting the token (it needs a Claude subscription, such as Pro or Max):
+
+1. Run `claude setup-token` on the host. If Claude Code isn't installed there, use the copy AIcatraz installed for the jails (`aicatraz claude` installs it on first use): `~/.local/share/aicatraz/tools/claude/current/claude setup-token`.
+2. It prints a link (and opens your browser if it can). Log in there and approve.
+3. It prints the token, a line starting with `sk-ant-oat01-`. Copy it, all on one line.
+
+Then put it in the user config and make that file private (`chmod 600 ~/.config/aicatraz/config.yaml`):
+
+```yaml
+# ~/.config/aicatraz/config.yaml (chmod 600)
+agent:
+  claude_token: sk-ant-oat01-...
+```
+
+- Every Claude Code jail gets it as `CLAUDE_CODE_OAUTH_TOKEN`, which Claude Code prefers over a copied login. opencode doesn't get it.
+- `agent.use_token: false` in a project's file turns it off there.
+- It is accepted only in the user config: a project's file is often committed, and whoever writes one shouldn't choose the account your agent works as. A user config holding a token that other users can read is refused.
+- It is passed to docker by name, from docker's own environment, so it never appears in the process list or in `--print` output (a printed command run by hand starts without it).
+- Like the copied login, everything in the jail can read it. It is valid for about a year; `claude setup-token` makes a new one, and revoking it logs out every jail at once.
 
 **The network.** The jail has no network unless the config gives it one, and an agent needs its service: put `network: open`, or rules that allow it (the claude example allows `*.anthropic.com` and asks about the rest), in the config. `aicatraz claude` and `opencode` say so at start when the network is off, and `config check` warns about an agent without one.
 

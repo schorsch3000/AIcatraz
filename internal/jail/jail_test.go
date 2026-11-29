@@ -578,3 +578,18 @@ func TestRunArgsSetupWrapsTheCommand(t *testing.T) {
 		t.Errorf("no setup, no wrapper: %v", args)
 	}
 }
+
+func TestSecretEnvIsPassedByNameOnly(t *testing.T) {
+	in := testInput(t, "volumes:\n  - ~/p:rw\n")
+	in.SecretEnv = map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "sk-ant-oat01-secret"}
+	args, err := RunArgs(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !has(args, "-e", "CLAUDE_CODE_OAUTH_TOKEN") {
+		t.Errorf("name missing: %v", args)
+	}
+	if strings.Contains(strings.Join(args, " "), "sk-ant-oat01-secret") {
+		t.Errorf("value in the arguments: %v", args)
+	}
+}

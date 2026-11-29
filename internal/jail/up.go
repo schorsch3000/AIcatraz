@@ -216,5 +216,5 @@ func Shell(o Options) (int, error) {
 		fmt.Fprintln(o.Stdout, shellLine("docker", args))
 		return 0, nil
 	}
-	return runDocker(args, o, "")
+	return runDocker(args, nil, o, "")
 }

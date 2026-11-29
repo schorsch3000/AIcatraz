@@ -1146,6 +1146,31 @@ func TestAgentPrintShowsTheMountsWithoutInstalling(t *testing.T) {
 	}
 }
 
+func TestClaudeTokenReachesTheAgentButNotTheArguments(t *testing.T) {
+	p := newProject(t)
+	cfg := filepath.Join(p.home, ".config", "aicatraz", "config.yaml")
+	os.MkdirAll(filepath.Dir(cfg), 0o755)
+	if err := os.WriteFile(cfg, []byte("agent: {claude_token: sk-ant-oat01-fake}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p.write("aicatraz.yaml", "volumes:\n  - ~/p:rw\n")
+	p.installFake("claude", "1.0.0", "#!/bin/sh\necho \"TOKEN=[$CLAUDE_CODE_OAUTH_TOKEN]\"\n")
+	stdout, stderr, code := p.aicatraz("claude", "--no-session", "--approve-build")
+	if code != 0 || !strings.Contains(stdout, "TOKEN=[sk-ant-oat01-fake]") {
+		t.Fatalf("exit %d\n%s\n%s", code, stdout, stderr)
+	}
+	stdout, _, _ = p.aicatraz("claude", "--print", "--approve-build")
+	if !strings.Contains(stdout, "-e CLAUDE_CODE_OAUTH_TOKEN") || strings.Contains(stdout, "sk-ant-oat01-fake") {
+		t.Errorf("the token must be passed by name only:\n%s", stdout)
+	}
+
+	p.write("aicatraz.yaml", "volumes:\n  - ~/p:rw\nagent: {use_token: false}\n")
+	stdout, _, code = p.aicatraz("claude", "--no-session", "--approve-build")
+	if code != 0 || !strings.Contains(stdout, "TOKEN=[]") {
+		t.Errorf("use_token: false: exit %d\n%s", code, stdout)
+	}
+}
+
 func TestToolsFromHost(t *testing.T) {
 	p := newProject(t)
 	fake := t.TempDir()

@@ -67,6 +67,8 @@
 #   tool: claude                 # claude or opencode (default: none)
 #   version: latest              # or a pinned version
 #   skip_permissions: true       # the jail is the boundary, so the agent's own prompts are redundant
+#   claude_token: sk-ant-oat01-… # from `claude setup-token`: one login for every jail (chmod 600 this file)
+#   use_token: true              # a project's `use_token: false` turns claude_token off there
 
 # ── LOOK ─────────────────────────────────────────────────────────────────────
 # The status bar of `aicatraz up` sessions. `aicatraz bar-colors` shows the themes.

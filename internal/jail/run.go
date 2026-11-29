@@ -47,6 +47,10 @@ type RunInput struct {
 	ImagePath  string          // the image's own PATH ("" if it has none)
 	ExtraArgs  []string        // more docker flags (an agent's mounts and environment)
 	ExtraPath  []string        // directories added to PATH after the shim directory
+	// SecretEnv is passed to the jail by name only: docker takes the values
+	// from its own environment (see runDocker), so they never show up in the
+	// process list or in --print output.
+	SecretEnv map[string]string
 	// NetworkContainer is the sidecar whose network the jail joins ("" for the
 	// normal one). The jail then shares the sidecar's hostname and DNS too.
 	NetworkContainer string
@@ -170,6 +174,9 @@ func RunArgs(in RunInput) ([]string, error) {
 		args = append(args, "-e", "TERM")
 	}
 	for _, name := range cfg.Env.FromHost {
+		args = append(args, "-e", name)
+	}
+	for _, name := range sortedKeys(in.SecretEnv) {
 		args = append(args, "-e", name)
 	}
 
